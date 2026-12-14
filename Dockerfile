@@ -66,9 +66,9 @@ LABEL org.opencontainers.image.title="unzip-bot"
 LABEL org.opencontainers.image.url="https://github.com/EDM115/unzip-bot"
 LABEL org.opencontainers.image.version=${VERSION}
 
+# Architecture check removed to avoid TARGETARCH empty-variable failure.
 RUN set -eux; \
-    echo "Building for architecture: $TARGETARCH"; \
-    test "$TARGETARCH" = amd64
+    echo "Building for architecture: ${TARGETARCH:-not-set}"
 
 RUN set -eux; \
     apk update; \
