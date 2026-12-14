@@ -1,3 +1,4 @@
+
 ARG UNARC_BUILD_PLATFORM=linux/386
 FROM --platform=${UNARC_BUILD_PLATFORM} alpine:3.25 AS unarc-build
 
@@ -50,9 +51,12 @@ RUN /tmp/pea-build/lazarus/lazbuild --lazarusdir=/tmp/pea-build/lazarus --add-pa
 FROM python:3.12-alpine
 
 ARG TARGETARCH
+ARG VERSION="7.4.1"
 
 ENV UV_INSTALL_DIR="/uv"
-ARG VERSION="7.4.1"
+ENV PATH="/uv:/venv/bin:$PATH"
+ENV TZ=Europe/Paris
+ENV HOME=/home/unzipbot
 
 LABEL org.opencontainers.image.authors="EDM115 <unzip@edm115.dev>"
 LABEL org.opencontainers.image.base.name="python:3.12-alpine"
@@ -62,17 +66,43 @@ LABEL org.opencontainers.image.title="unzip-bot"
 LABEL org.opencontainers.image.url="https://github.com/EDM115/unzip-bot"
 LABEL org.opencontainers.image.version=${VERSION}
 
-RUN test "$TARGETARCH" = amd64 && \
-    apk add --no-cache bash ca-certificates cgroup-tools coreutils cpulimit curl ffmpeg fontconfig git gtk+2.0 libstdc++ libgcc tar ttf-dejavu tzdata util-linux xauth xvfb xvfb-run zstd && \
-    apk add --no-cache 7zip --repository=https://dl-cdn.alpinelinux.org/alpine/edge/main && \
-    ln -sf /usr/share/zoneinfo/Europe/Paris /etc/localtime && \
-    fc-cache -f
+RUN set -eux; \
+    echo "Building for architecture: $TARGETARCH"; \
+    test "$TARGETARCH" = amd64
+
+RUN set -eux; \
+    apk update; \
+    apk add --no-cache \
+        bash \
+        ca-certificates \
+        cgroup-tools \
+        coreutils \
+        cpulimit \
+        curl \
+        ffmpeg \
+        fontconfig \
+        git \
+        gtk+2.0 \
+        libstdc++ \
+        libgcc \
+        tar \
+        ttf-dejavu \
+        tzdata \
+        util-linux \
+        xauth \
+        xvfb \
+        xvfb-run \
+        zstd
+
+RUN set -eux; \
+    apk add --no-cache \
+        --repository=https://dl-cdn.alpinelinux.org/alpine/edge/main \
+        7zip; \
+    ln -sf /usr/share/zoneinfo/Europe/Paris /etc/localtime; \
+    fc-cache -f; \
+    7zz --help
 
 SHELL ["/bin/bash", "-c"]
-
-ENV PATH="$UV_INSTALL_DIR:/venv/bin:$PATH"
-ENV TZ=Europe/Paris
-ENV HOME=/home/unzipbot
 
 WORKDIR /app
 
